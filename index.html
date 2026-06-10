@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendário de Recebimentos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:#0f1117;color:#e8eaf0;min-height:100vh;padding:32px 16px 64px}
+
+  header{text-align:center;margin-bottom:40px}
+  header h1{font-size:2rem;font-weight:700;letter-spacing:-.03em;color:#fff}
+  header p{margin-top:8px;font-size:.78rem;color:#6b7280;letter-spacing:.05em;text-transform:uppercase}
+
+  .summary{display:flex;justify-content:center;gap:14px;margin-bottom:28px;flex-wrap:wrap}
+  .sc{background:#1a1d27;border:1px solid #2a2d3a;border-radius:12px;padding:12px 18px;text-align:center;min-width:100px}
+  .sc .val{font-size:1.3rem;font-weight:700;transition:all .25s}
+  .sc .val.green {color:#4ade80}
+  .sc .val.purple{color:#c084fc}
+  .sc .val.yellow{color:#fbbf24}
+  .sc .val.red   {color:#f87171}
+  .sc .val.blue  {color:#60a5fa}
+  .sc .lbl{font-size:.6rem;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+
+  .legend{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+  .li{display:flex;align-items:center;gap:5px;font-size:.65rem;color:#9ca3af}
+  .ld{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+  .l-normal {background:#12141d;border:1px solid #1e2030}
+  .l-yellow {background:#3a2500;border:1px solid #d97706}
+  .l-green  {background:#14532d;border:1px solid #16a34a}
+  .l-purple {background:#3b1f5e;border:1px solid #9333ea}
+  .l-blue   {background:#1e3a5f;border:1px solid #3b82f6}
+  .l-red    {background:#450a0a;border:1px solid #ef4444}
+  .l-sun    {background:#0f1117;border:1px solid #1e2335}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:20px;max-width:1100px;margin:0 auto}
+  .month{background:#1a1d27;border:1px solid #2a2d3a;border-radius:16px;overflow:hidden}
+  .mh{padding:12px 16px;background:#1f2230;border-bottom:1px solid #2a2d3a;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af}
+
+  .wdays{display:grid;grid-template-columns:repeat(7,1fr);padding:8px 8px 2px;gap:2px}
+  .wd{text-align:center;font-size:.55rem;font-weight:600;color:#4b5563;text-transform:uppercase;letter-spacing:.03em;padding:3px 0}
+  .wd.sun-h{color:#2a3040}
+
+  .days{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 8px 12px;gap:2px}
+
+  .day{
+    aspect-ratio:1;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;border-radius:6px;font-size:.68rem;font-weight:500;
+    transition:transform .11s,background .16s,border-color .16s,color .16s;
+    user-select:none;
+  }
+  .day.clickable{cursor:pointer}
+  .day.clickable:active{transform:scale(.86)}
+  .day.clickable:hover{filter:brightness(1.2)}
+
+  .day.empty{background:transparent;pointer-events:none}
+  .day.pre  {background:#0a0b11;color:#1a1c28;border:1px solid #0d0f18;pointer-events:none}
+
+  .day.s-normal {background:#12141d;color:#6b7280;border:1px solid #1e2030}
+
+  .day.s-yellow {background:#3a2500;border:1px solid #d97706;color:#fde68a;font-weight:600}
+  .day.s-yellow .sub{font-size:.48rem;color:#fbbf24;font-weight:400;line-height:1;margin-top:2px}
+
+  .day.s-green  {background:#14532d;border:1px solid #16a34a;color:#bbf7d0;font-weight:700}
+  .day.s-green .sub{font-size:.48rem;color:#4ade80;font-weight:400;line-height:1;margin-top:2px}
+
+  .day.s-purple {background:#3b1f5e;border:1px solid #9333ea;color:#e9d5ff;font-weight:700}
+  .day.s-purple .sub{font-size:.48rem;color:#c084fc;font-weight:400;line-height:1;margin-top:2px}
+
+  .day.s-blue   {background:#1e3a5f;border:1px solid #3b82f6;color:#93c5fd;font-weight:700}
+  .day.s-blue .sub{font-size:.48rem;color:#60a5fa;font-weight:400;line-height:1;margin-top:2px}
+  .day.s-blue .cross{font-size:.85rem;color:#3b82f6;line-height:1}
+
+  .day.s-red    {background:#450a0a;border:1px solid #ef4444;color:#fca5a5;font-weight:700}
+  .day.s-red .sub{font-size:.48rem;color:#f87171;font-weight:400;line-height:1;margin-top:2px}
+
+  .day.s-sun    {background:#0f1117;color:#232635;border:1px solid #181b26}
+
+  .day.s-sun-future{background:#141d30;border:1px solid #2d4a70;color:#3d5a80;font-weight:600}
+  .day.s-sun-future .cross{font-size:.85rem;color:#2d4a70;line-height:1}
+
+  .day.today{box-shadow:0 0 0 2px #f59e0b}
+  .dnum{line-height:1}
+
+  @keyframes pop{0%{transform:scale(.84)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
+  .day.pop{animation:pop .2s ease-out}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Calendário de Recebimentos</h1>
+  <p>Conta 2 · Pula 2 · R$100 por dia · Início 22/05/2026 · Toque para editar</p>
+  <button id="btnReset" onclick="resetAll()" style="margin-top:12px;background:transparent;border:1px solid #2a2d3a;color:#4b5563;font-size:.65rem;padding:5px 14px;border-radius:20px;cursor:pointer;letter-spacing:.05em;text-transform:uppercase;transition:all .2s" onmouseover="this.style.borderColor='#ef4444';this.style.color='#f87171'" onmouseout="this.style.borderColor='#2a2d3a';this.style.color='#4b5563'">↺ Resetar tudo</button>
+</header>
+
+<div class="summary">
+  <div class="sc"><div class="val purple" id="tRecebido">R$0</div><div class="lbl">Já recebi</div></div>
+  <div class="sc"><div class="val green"  id="tReceber">—</div><div class="lbl">A receber</div></div>
+  <div class="sc"><div class="val yellow" id="tPrev">—</div><div class="lbl">Previsão</div></div>
+  <div class="sc"><div class="val red"    id="tFaltou">R$0</div><div class="lbl">Faltados</div></div>
+  <div class="sc"><div class="val blue"   id="tDom">0</div><div class="lbl">Dom. perdidos</div></div>
+</div>
+
+<div class="legend">
+  <div class="li"><div class="ld l-normal"></div>Cinza — pulado</div>
+  <div class="li"><div class="ld l-yellow"></div>Amarelo — previsão</div>
+  <div class="li"><div class="ld l-green" ></div>Verde — a receber</div>
+  <div class="li"><div class="ld l-purple"></div>Roxo — já recebi</div>
+  <div class="li"><div class="ld l-blue"  ></div>Azul — faltou / dom. †</div>
+  <div class="li"><div class="ld l-red"   ></div>Vermelho — R$0</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const TODAY = new Date();
+TODAY.setHours(0,0,0,0);
+
+function buildSets(){
+  const counted=new Set(), sunCounted=new Set();
+  const start=new Date(2026,4,22), end=new Date(2026,11,31);
+  let cB=0,sB=0,mode='count';
+  const cur=new Date(start);
+  while(cur<=end){
+    const sun=cur.getDay()===0;
+    if(mode==='count'){
+      sun ? sunCounted.add(cur.toDateString()) : counted.add(cur.toDateString());
+      if(++cB===2){mode='skip';cB=0;}
+    } else {
+      if(++sB===2){mode='count';sB=0;}
+    }
+    cur.setDate(cur.getDate()+1);
+  }
+  return{counted,sunCounted};
+}
+
+const STORAGE_KEY='cal2026_overrides';
+
+// Load saved overrides from localStorage
+let overrides={};
+try{
+  const saved=localStorage.getItem(STORAGE_KEY);
+  if(saved) overrides=JSON.parse(saved);
+}catch(e){}
+
+function getState(ds,def){return overrides[ds]!==undefined?overrides[ds]:def;}
+function setState(ds,s){
+  overrides[ds]=s;
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(overrides)); }catch(e){}
+}
+
+function defaultState(date,isSun,isCounted,isSunCnt,isMissed){
+  if(isMissed) return 's-red';
+  const future=date>TODAY;
+  if(isSunCnt) return future?'s-sun-future':'s-blue';
+  if(isSun)    return 's-sun';
+  if(isCounted) return future?'s-yellow':'s-green';
+  return 's-normal';
+}
+
+function nextState(cur,isSun){
+  if(isSun){
+    const m={'s-sun':'s-blue','s-sun-future':'s-blue','s-blue':'s-red','s-red':'s-sun'};
+    return m[cur]||'s-sun';
+  }
+  const m={
+    's-normal':'s-yellow',
+    's-yellow':'s-green',
+    's-green': 's-purple',
+    's-purple':'s-blue',
+    's-blue':  's-red',
+    's-red':   's-normal'
+  };
+  return m[cur]||'s-normal';
+}
+
+function cellHTML(day,state){
+  const n=`<span class="dnum">${day}</span>`;
+  switch(state){
+    case 's-yellow':     return n+`<span class="sub">~R$100</span>`;
+    case 's-green':      return n+`<span class="sub">R$100</span>`;
+    case 's-purple':     return n+`<span class="sub">R$100</span>`;
+    case 's-red':        return n+`<span class="sub">R$0</span>`;
+    case 's-blue':
+    case 's-sun-future': return n+`<span class="cross">†</span>`;
+    default:             return n;
+  }
+}
+
+const ALL=['s-normal','s-yellow','s-green','s-purple','s-blue','s-red','s-sun','s-sun-future'];
+function applyState(el,state){
+  ALL.forEach(c=>el.classList.remove(c));
+  el.classList.add(state);
+  el.dataset.state=state;
+  el.innerHTML=cellHTML(el.dataset.day,state);
+  if(el.dataset.today==='1') el.classList.add('today');
+}
+
+function updateTotals(){
+  let recebido=0,receber=0,prev=0,faltou=0,dom=0;
+  document.querySelectorAll('.day[data-ds]').forEach(el=>{
+    const s=el.dataset.state,sun=el.dataset.sun==='1';
+    if(s==='s-purple') recebido++;
+    else if(s==='s-green') receber++;
+    else if(s==='s-yellow') prev++;
+    else if(s==='s-red') faltou++;
+    if((s==='s-blue'||s==='s-sun-future')&&sun) dom++;
+  });
+  const fmt=v=>'R$\u00a0'+(v*100).toLocaleString('pt-BR');
+  document.getElementById('tRecebido').textContent=fmt(recebido);
+  document.getElementById('tReceber').textContent =fmt(receber);
+  document.getElementById('tPrev').textContent    =fmt(prev);
+  document.getElementById('tFaltou').textContent  =fmt(faltou);
+  document.getElementById('tDom').textContent     =dom;
+}
+
+function handleClick(e){
+  const el=e.currentTarget;
+  const next=nextState(el.dataset.state,el.dataset.sun==='1');
+  setState(el.dataset.ds,next);
+  applyState(el,next);
+  el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+  updateTotals();
+}
+
+function render(){
+  const{counted,sunCounted}=buildSets();
+  const startDate=new Date(2026,4,22);
+  const missed   =new Date(2026,4,30); // 30/05/2026
+  const grid=document.getElementById('grid');
+
+  const months=[
+    {y:2026,m:4,label:'Maio 2026'},{y:2026,m:5,label:'Junho 2026'},
+    {y:2026,m:6,label:'Julho 2026'},{y:2026,m:7,label:'Agosto 2026'},
+    {y:2026,m:8,label:'Setembro 2026'},{y:2026,m:9,label:'Outubro 2026'},
+    {y:2026,m:10,label:'Novembro 2026'},{y:2026,m:11,label:'Dezembro 2026'}
+  ];
+
+  months.forEach(({y,m,label})=>{
+    const lastDay=new Date(y,m+1,0);
+    const sec=document.createElement('div');
+    sec.className='month';
+    sec.innerHTML=`<div class="mh">${label}</div>
+      <div class="wdays">
+        <div class="wd">Seg</div><div class="wd">Ter</div><div class="wd">Qua</div>
+        <div class="wd">Qui</div><div class="wd">Sex</div><div class="wd">Sáb</div>
+        <div class="wd sun-h">Dom</div>
+      </div>
+      <div class="days"></div>`;
+    grid.appendChild(sec);
+    const dv=sec.querySelector('.days');
+
+    // Mon=0 … Sun=6 offset
+    const fd=new Date(y,m,1).getDay();
+    const offset=fd===0?6:fd-1;
+    for(let i=0;i<offset;i++){
+      const b=document.createElement('div');b.className='day empty';dv.appendChild(b);
+    }
+
+    for(let day=1;day<=lastDay.getDate();day++){
+      const date   =new Date(y,m,day);
+      const ds     =date.toDateString();
+      const isSun  =date.getDay()===0;
+      const isPre  =date<startDate;
+      const isToday=ds===TODAY.toDateString();
+      const isMissed=ds===missed.toDateString();
+      const isCounted =counted.has(ds);
+      const isSunCnt  =sunCounted.has(ds);
+
+      const cell=document.createElement('div');
+      cell.className='day';
+
+      if(isPre){
+        cell.classList.add('pre');
+        cell.innerHTML=`<span class="dnum">${day}</span>`;
+        dv.appendChild(cell);
+        continue;
+      }
+
+      const def=defaultState(date,isSun,isCounted,isSunCnt,isMissed);
+      const state=getState(ds,def);
+
+      cell.classList.add('clickable');
+      cell.dataset.ds   =ds;
+      cell.dataset.day  =day;
+      cell.dataset.sun  =isSun?'1':'0';
+      cell.dataset.today=isToday?'1':'0';
+      cell.dataset.state=state;
+      applyState(cell,state);
+      if(isToday) cell.classList.add('today');
+      cell.addEventListener('click',handleClick);
+      dv.appendChild(cell);
+    }
+  });
+
+  updateTotals();
+}
+
+function resetAll(){
+  if(!confirm('Resetar todas as alterações manuais?')) return;
+  try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+  Object.keys(overrides).forEach(k=>delete overrides[k]);
+  document.getElementById('grid').innerHTML='';
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
